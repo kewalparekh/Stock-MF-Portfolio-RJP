@@ -11,15 +11,27 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar">
+  <section id="loginScreen" class="login-screen" hidden>
+    <form id="loginForm" class="login-card">
+      <div class="brand-mark login-mark">₹</div>
+      <div class="eyebrow">PRIVATE PORTFOLIO</div>
+      <h1>Welcome back</h1>
+      <p>Enter your private dashboard password to continue.</p>
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" required maxlength="200">
+      <p id="loginError" class="login-error" role="alert"></p>
+      <button class="primary-button login-submit" type="submit">Sign in</button>
+    </form>
+  </section>
+  <header class="topbar" id="appHeader">
     <div class="brand">
       <div class="brand-mark">₹</div>
       <div><div class="brand-name">My Investment Tracker</div><div class="brand-sub">INDIAN PORTFOLIO · INR</div></div>
     </div>
-    <button class="icon-button" id="installBtn" hidden aria-label="Install app" title="Install app">↓</button>
+    <button class="secondary-button logout-button" id="logoutBtn" type="button">Log out</button>\n    <button class="icon-button" id="installBtn" hidden aria-label="Install app" title="Install app">↓</button>
   </header>
 
-  <main class="container">
+  <main class="container" id="appMain">
     <section class="hero">
       <div class="eyebrow">TOTAL PORTFOLIO VALUE</div>
       <div class="hero-value" id="totalValue">₹0</div>

@@ -44,3 +44,18 @@ This is a static site. Import the project into a new GitHub repository and deplo
 2. Add Supabase authentication and database so parent and family access the same portfolio securely.
 3. Connect licensed/reliable Indian equity quote data and AMFI NAV data.
 4. Add quote timestamps, stale-data handling and historical price snapshots for accurate 7-day performance.
+
+
+## Single-user password login (Vercel)
+
+This version adds a password gate backed by Vercel serverless functions. The password is never embedded in browser JavaScript and the session cookie is HttpOnly, Secure, and SameSite=Strict. Sessions expire after 7 days.
+
+Add these environment variables in Vercel → Project → Settings → Environment Variables:
+
+- `APP_PASSWORD`: choose a long, unique password (prefer 16+ characters).
+- `SESSION_SECRET`: a random secret of at least 32 bytes. Generate one locally with `openssl rand -base64 48`.
+- Keep the existing `GOOGLE_SERVICE_ACCOUNT_JSON` and `GOOGLE_SHEET_ID` variables.
+
+Apply them to Production (and Preview/Development only if needed), save, then redeploy. Do not put secrets in GitHub or in frontend files.
+
+Important: this change adds the login screen and authentication endpoints only. The Google Sheets read/write API is a separate next step; every future data endpoint must call `requireAuth` from `api/_auth.js` before accessing Google credentials or spreadsheet data. The current portfolio data still uses browser localStorage until that integration is completed.

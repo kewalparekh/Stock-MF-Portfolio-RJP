@@ -1,3 +1,36 @@
+// Authentication is enforced by Vercel serverless endpoints. The browser never stores the password.
+async function checkSession(){
+  try{
+    const r=await fetch('/api/session',{credentials:'same-origin',cache:'no-store'});
+    return r.ok && (await r.json()).authenticated===true;
+  }catch{return false}
+}
+function showLogin(show){
+  document.getElementById('loginScreen').hidden=!show;
+  document.getElementById('appHeader').hidden=show;
+  document.getElementById('appMain').hidden=show;
+  document.querySelector('.bottom-nav').hidden=show;
+  document.body.classList.toggle('auth-locked',show);
+}
+document.getElementById('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const error=document.getElementById('loginError');
+  const button=e.currentTarget.querySelector('button[type="submit"]');
+  error.textContent='';button.disabled=true;button.textContent='Signing in…';
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({password:document.getElementById('loginPassword').value})});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(data.error||'Unable to sign in.');
+    document.getElementById('loginPassword').value='';
+    showLogin(false);
+  }catch(err){error.textContent=err.message||'Sign-in failed.'}
+  finally{button.disabled=false;button.textContent='Sign in'}
+});
+document.getElementById('logoutBtn').addEventListener('click',async()=>{
+  await fetch('/api/logout',{method:'POST',credentials:'same-origin'});
+  showLogin(true);
+});
+(async()=>{showLogin(!(await checkSession()))})();
 const STORAGE_KEY = "indian-investment-tracker-v1";
 const sampleHoldings = [
  {id:"s1",type:"stock",name:"Reliance Industries",symbol:"RELIANCE",qty:20,buy:1280,price:1450,daily:1.85,weekly:3.2},
