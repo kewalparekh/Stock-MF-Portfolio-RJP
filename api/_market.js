@@ -1,0 +1,69 @@
+// Server-side live quotes from Yahoo Finance (unofficial endpoint).
+// NSE symbols map to "<SYMBOL>.NS"; BSE scrip codes map to "<CODE>.BO".
+// Results are cached in memory for a few minutes to limit upstream calls.
+
+const CACHE_MS = 5 * 60 * 1000;
+const TIMEOUT_MS = 4000;
+const cache = new Map(); // key -> { at, quote }
+
+function yahooTicker(holding) {
+  const exchange = String(holding.exchange || "").toUpperCase();
+  const symbol = String(holding.symbol || "").trim();
+  const scrip = String(holding.bseCode || "").trim();
+  if (exchange === "BSE" && /^\d{6}$/.test(scrip)) return `${scrip}.BO`;
+  if (symbol && !/^\d+$/.test(symbol)) return `${symbol}.NS`;
+  if (/^\d{6}$/.test(scrip)) return `${scrip}.BO`;
+  return null;
+}
+
+async function fetchQuote(ticker) {
+  const cached = cache.get(ticker);
+  if (cached && Date.now() - cached.at < CACHE_MS) return cached.quote;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=1d&interval=1d`;
+    const res = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; portfolio-tracker/1.0)" },
+      signal: controller.signal
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const meta = data?.chart?.result?.[0]?.meta;
+    const price = Number(meta?.regularMarketPrice);
+    const previousClose = Number(meta?.chartPreviousClose ?? meta?.previousClose);
+    if (!Number.isFinite(price) || price <= 0) return null;
+    const quote = {
+      price,
+      previousClose: Number.isFinite(previousClose) && previousClose > 0 ? previousClose : null,
+      marketTime: meta?.regularMarketTime ? new Date(meta.regularMarketTime * 1000).toISOString() : null
+    };
+    cache.set(ticker, { at: Date.now(), quote });
+    return quote;
+  } catch (error) {
+    console.error(`Yahoo quote failed for ${ticker}:`, error.name === "AbortError" ? "timeout" : error.message);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Mutates the given stock holdings with live prices where available.
+// Anything that fails keeps the value from the Google Sheet.
+async function applyLiveQuotes(stocks) {
+  const jobs = stocks.map(async h => {
+    const ticker = yahooTicker(h);
+    if (!ticker) return;
+    const quote = await fetchQuote(ticker);
+    if (!quote) return;
+    h.price = quote.price;
+    if (quote.previousClose) h.daily = (quote.price - quote.previousClose) / quote.previousClose * 100;
+    h.quoteSource = "yahoo";
+    h.quoteTime = quote.marketTime;
+  });
+  await Promise.all(jobs);
+  return stocks;
+}
+
+module.exports = { applyLiveQuotes, yahooTicker };

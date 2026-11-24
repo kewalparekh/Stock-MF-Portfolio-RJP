@@ -78,3 +78,7 @@ Current price/NAV and previous close values may be left blank; blank values are 
 
 ## Google Sheets two-way sync (Version 1.2)
 The authenticated `/api/holdings` endpoint accepts `PUT` to save app holdings back to the `Stocks` and `MF` tabs. The service account must retain Editor access to the spreadsheet. Existing market-data columns are preserved for matching IDs. This sync manages one row per holding, not a transaction ledger.
+
+
+## Live stock prices via Yahoo Finance (Version 1.3)
+`GET /api/holdings` now fetches live NSE prices for stock rows through `api/_market.js`. The symbol (column C) is used as `<SYMBOL>.NS`. If a row has exchange `BSE` and a 6-digit scrip code, `<CODE>.BO` is used. Quotes are cached for 5 minutes. If Yahoo is unavailable, the sheet value is shown instead. This uses an unofficial Yahoo endpoint, which may change or rate-limit requests without notice. Mutual fund NAVs are not yet live.
