@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102a43">
+  <meta name="description" content="A private Indian stocks and mutual funds portfolio tracker.">
+  <title>My Investment Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">₹</div>
+      <div><div class="brand-name">My Investment Tracker</div><div class="brand-sub">INDIAN PORTFOLIO · INR</div></div>
+    </div>
+    <button class="icon-button" id="installBtn" hidden aria-label="Install app" title="Install app">↓</button>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="eyebrow">TOTAL PORTFOLIO VALUE</div>
+      <div class="hero-value" id="totalValue">₹0</div>
+      <div class="hero-note"><span class="dot"></span> Sample portfolio · Values are illustrative</div>
+      <div class="hero-stats">
+        <div><span>Stocks</span><strong id="heroStocks">₹0</strong></div>
+        <div><span>Mutual funds</span><strong id="heroFunds">₹0</strong></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-heading"><div><div class="eyebrow">MARKET SNAPSHOT</div><h2>Stock performance</h2></div><span class="date-label" id="todayLabel"></span></div>
+      <div class="metric-grid">
+        <article class="metric-card"><div class="metric-label">Today's change</div><div class="metric-value" id="todayChange">₹0</div><div class="metric-foot" id="todayPct">—</div></article>
+        <article class="metric-card"><div class="metric-label">Last 7 days</div><div class="metric-value" id="weekChange">₹0</div><div class="metric-foot" id="weekPct">—</div></article>
+      </div>
+      <div class="performer-grid">
+        <article class="performer-card"><div class="performer-title">★ Top gainer today</div><div class="performer-name" id="topGainer">—</div><div class="gain" id="topGainerPct">—</div></article>
+        <article class="performer-card"><div class="performer-title">▼ Top loser today</div><div class="performer-name" id="topLoser">—</div><div class="loss" id="topLoserPct">—</div></article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-heading"><div><div class="eyebrow">YOUR INVESTMENTS</div><h2>Portfolio holdings</h2></div><button class="primary-button" id="addBtn">＋ Add holding</button></div>
+      <nav class="tabs" aria-label="Portfolio sections">
+        <button class="tab active" data-tab="stocks">Stocks <span id="stockCount">0</span></button>
+        <button class="tab" data-tab="funds">Mutual funds <span id="fundCount">0</span></button>
+        <button class="tab" data-tab="all">All holdings</button>
+      </nav>
+      <div class="portfolio-summary" id="sectionSummary"></div>
+      <div id="holdingsList" class="holding-list"></div>
+    </section>
+
+    <section class="section tools-section">
+      <div class="section-heading"><div><div class="eyebrow">PORTFOLIO TOOLS</div><h2>Backup & data</h2></div></div>
+      <div class="tool-row"><div><strong>Export backup</strong><small>Save a copy of your holdings as JSON.</small></div><button class="secondary-button" id="exportBtn">Export</button></div>
+      <div class="tool-row"><div><strong>Import backup</strong><small>Restore a previously exported JSON file.</small></div><button class="secondary-button" id="importBtn">Import</button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
+      <div class="tool-row"><div><strong>Restore sample data</strong><small>Replace your current holdings with demo holdings.</small></div><button class="secondary-button danger-text" id="resetBtn">Restore</button></div>
+    </section>
+    <footer><span>My Investment Tracker</span><span id="updatedLabel">Demo data · Not live market prices</span></footer>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="bottom-link selected" data-tab="stocks"><span>▦</span>Portfolio</button>
+    <button class="bottom-link" data-tab="funds"><span>◫</span>Mutual funds</button>
+    <button class="bottom-link" id="bottomAdd"><span>＋</span>Add holding</button>
+  </nav>
+
+  <dialog id="holdingDialog">
+    <form id="holdingForm" method="dialog">
+      <div class="dialog-heading"><div><div class="eyebrow">PORTFOLIO DETAILS</div><h2 id="dialogTitle">Add holding</h2></div><button type="button" class="close-button" id="closeDialog" aria-label="Close">×</button></div>
+      <input type="hidden" id="holdingId">
+      <label>Investment type<select id="holdingType"><option value="stock">Stock</option><option value="fund">Mutual fund</option></select></label>
+      <label>Name<input id="holdingName" required maxlength="70" placeholder="e.g. Reliance Industries"></label>
+      <label>Symbol / scheme name<input id="holdingSymbol" maxlength="40" placeholder="e.g. RELIANCE"></label>
+      <div class="form-grid">
+        <label>Quantity / units<input id="holdingQty" type="number" min="0.000001" step="any" required placeholder="10"></label>
+        <label>Average buy price / NAV (₹)<input id="holdingBuy" type="number" min="0" step="any" required placeholder="1200"></label>
+      </div>
+      <label>Current price / NAV (₹)<input id="holdingPrice" type="number" min="0" step="any" required placeholder="1350"></label>
+      <div class="form-grid">
+        <label>Today's change (%)<input id="holdingDaily" type="number" step="any" value="0"></label>
+        <label>7-day change (%)<input id="holdingWeekly" type="number" step="any" value="0"></label>
+      </div>
+      <p class="form-help">Enter sample or manually checked values for now. Live price feeds are not connected in this version.</p>
+      <div class="dialog-actions"><button type="button" class="secondary-button" id="cancelDialog">Cancel</button><button type="submit" class="primary-button">Save holding</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
