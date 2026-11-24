@@ -74,3 +74,7 @@ Required Vercel environment variables (Production):
 The spreadsheet tabs must be named exactly `Stocks` and `MF`, with the column headers in row 1 matching the setup instructions. Deploy after adding/replacing these files.
 
 Current price/NAV and previous close values may be left blank; blank values are displayed as zero until a market-data feed is added. Weekly change is not calculated in this stage.
+
+
+## Google Sheets two-way sync (Version 1.2)
+The authenticated `/api/holdings` endpoint accepts `PUT` to save app holdings back to the `Stocks` and `MF` tabs. The service account must retain Editor access to the spreadsheet. Existing market-data columns are preserved for matching IDs. This sync manages one row per holding, not a transaction ledger.

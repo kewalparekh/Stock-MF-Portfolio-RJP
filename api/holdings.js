@@ -9,7 +9,7 @@ function number(value) {
 function text(value) { return value === undefined || value === null ? "" : String(value).trim(); }
 
 module.exports = async function handler(req, res) {
-  if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
+  if (!["GET", "PUT"].includes(req.method)) return res.status(405).json({ error: "Method not allowed" });
   if (!requireAuth(req, res)) return;
 
   try {
@@ -22,7 +22,7 @@ module.exports = async function handler(req, res) {
     const credentials = JSON.parse(rawCredentials);
     const auth = new google.auth.GoogleAuth({
       credentials,
-      scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"]
+      scopes: ["https://www.googleapis.com/auth/spreadsheets"]
     });
     const sheets = google.sheets({ version: "v4", auth });
     const result = await sheets.spreadsheets.values.batchGet({
@@ -31,8 +31,33 @@ module.exports = async function handler(req, res) {
       valueRenderOption: "UNFORMATTED_VALUE"
     });
     const ranges = result.data.valueRanges || [];
-    const stockRows = (ranges[0] && ranges[0].values || []).slice(1);
-    const fundRows = (ranges[1] && ranges[1].values || []).slice(1);
+    const allStockRows = (ranges[0] && ranges[0].values || []);
+    const allFundRows = (ranges[1] && ranges[1].values || []);
+    if (req.method === "PUT") {
+      const incoming = req.body && req.body.holdings;
+      if (!Array.isArray(incoming) || incoming.length > 1000) return res.status(400).json({ error: "Invalid holdings list." });
+      const valid = incoming.filter(h => h && ["stock", "fund"].includes(h.type) && text(h.id) && text(h.name) && Number(h.qty) >= 0 && Number.isFinite(Number(h.qty)) && Number.isFinite(Number(h.buy)));
+      if (valid.length !== incoming.length) return res.status(400).json({ error: "One or more holdings have invalid fields." });
+      const oldStocks = new Map(allStockRows.slice(1).map(r => [text(r[0]), r]));
+      const oldFunds = new Map(allFundRows.slice(1).map(r => [text(r[0]), r]));
+      const stockValues = valid.filter(h => h.type === "stock").map(h => {
+        const old = oldStocks.get(text(h.id)) || [];
+        return [h.id, h.name, h.symbol || "", old[3] || h.exchange || "", old[4] || "", old[5] || h.isin || "", h.qty, h.buy, old[8] ?? h.price ?? "", old[9] ?? "", old[10] ?? h.daily ?? "", old[11] ?? ""];
+      });
+      const fundValues = valid.filter(h => h.type === "fund").map(h => {
+        const old = oldFunds.get(text(h.id)) || [];
+        const symbolParts = (h.symbol || "").split(" ");
+        return [h.id, h.name, old[2] || h.schemeCode || "", old[3] || symbolParts[0] || "", old[4] || symbolParts.slice(1).join(" ") || "", h.qty, h.buy, old[7] ?? h.price ?? "", old[8] ?? h.navDate ?? ""];
+      });
+      await sheets.spreadsheets.values.batchClear({ spreadsheetId: sheetId, requestBody: { ranges: ["Stocks!A2:L", "MF!A2:I"] } });
+      const data = [];
+      if (stockValues.length) data.push({ range: "Stocks!A2:L" + (stockValues.length + 1), values: stockValues });
+      if (fundValues.length) data.push({ range: "MF!A2:I" + (fundValues.length + 1), values: fundValues });
+      if (data.length) await sheets.spreadsheets.values.batchUpdate({ spreadsheetId: sheetId, requestBody: { valueInputOption: "USER_ENTERED", data } });
+      return res.status(200).json({ ok: true, saved: valid.length });
+    }
+    const stockRows = allStockRows.slice(1);
+    const fundRows = allFundRows.slice(1);
 
     const stocks = stockRows.filter(row => row.some(cell => text(cell))).map((r, i) => {
       const previousClose = number(r[9]);

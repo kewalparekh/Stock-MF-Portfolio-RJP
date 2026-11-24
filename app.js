@@ -42,7 +42,7 @@ async function loadFromSheets(){
     holdings=data.holdings;
     localStorage.setItem(STORAGE_KEY,JSON.stringify(holdings));
     render();
-    label.textContent="Google Sheets · Read-only connection";
+    label.textContent="Google Sheets · Synced";
     toast("Holdings loaded from Google Sheets");
   }catch(error){
     label.textContent="Google Sheets not connected · Showing saved data";
@@ -70,7 +70,16 @@ const value = h => h.qty*h.price;
 const invested = h => h.qty*h.buy;
 const gain = h => value(h)-invested(h);
 function loadHoldings(){try{const x=JSON.parse(localStorage.getItem(STORAGE_KEY));return Array.isArray(x)?x:structuredClone(sampleHoldings)}catch{return structuredClone(sampleHoldings)}}
-function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(holdings));render()}
+async function save(){
+ localStorage.setItem(STORAGE_KEY,JSON.stringify(holdings));render();
+ const label=$("updatedLabel");label.textContent="Saving to Google Sheets…";
+ try{
+  const response=await fetch("/api/holdings",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({holdings})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"Could not save to Google Sheets.");
+  label.textContent="Google Sheets · Synced";return true;
+ }catch(error){label.textContent="Google Sheets · Sync failed";toast(error.message||"Sync failed. Your changes remain in this browser.");return false}
+}
 function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2400)}
 function stockStats(){const stocks=holdings.filter(h=>h.type==="stock");const current=stocks.reduce((s,h)=>s+value(h),0);const today=stocks.reduce((s,h)=>s+value(h)*(h.daily/100),0);const week=stocks.reduce((s,h)=>s+value(h)*(h.weekly/100),0);return {stocks,current,today,week,todayPct:current?today/(current-today)*100:0,weekPct:current?week/(current-week)*100:0}}
 function render(){
@@ -117,12 +126,12 @@ function openEditor(id=null){
 }
 $("addBtn").addEventListener("click",()=>openEditor());$("bottomAdd").addEventListener("click",()=>openEditor());
 $("closeDialog").addEventListener("click",()=>$("holdingDialog").close());$("cancelDialog").addEventListener("click",()=>$("holdingDialog").close());
-$("holdingForm").addEventListener("submit",e=>{e.preventDefault();const id=$("holdingId").value;const h={id:id||crypto.randomUUID(),type:$("holdingType").value,name:$("holdingName").value.trim(),symbol:$("holdingSymbol").value.trim(),qty:Number($("holdingQty").value),buy:Number($("holdingBuy").value),price:Number($("holdingPrice").value),daily:Number($("holdingDaily").value||0),weekly:Number($("holdingWeekly").value||0)};if(!h.name||!Number.isFinite(h.qty)||h.qty<=0||![h.buy,h.price,h.daily,h.weekly].every(Number.isFinite)||h.buy<0||h.price<0){toast("Please check the holding details.");return}if(id)holdings=holdings.map(x=>x.id===id?h:x);else holdings.push(h);save();$("holdingDialog").close();toast(id?"Holding updated":"Holding added");});
-function deleteHolding(id){const h=holdings.find(x=>x.id===id);if(!h||!confirm(`Delete ${h.name} from your portfolio?`))return;holdings=holdings.filter(x=>x.id!==id);save();toast("Holding deleted")}
+$("holdingForm").addEventListener("submit",async e=>{e.preventDefault();const id=$("holdingId").value;const h={id:id||crypto.randomUUID(),type:$("holdingType").value,name:$("holdingName").value.trim(),symbol:$("holdingSymbol").value.trim(),qty:Number($("holdingQty").value),buy:Number($("holdingBuy").value),price:Number($("holdingPrice").value),daily:Number($("holdingDaily").value||0),weekly:Number($("holdingWeekly").value||0)};if(!h.name||!Number.isFinite(h.qty)||h.qty<=0||![h.buy,h.price,h.daily,h.weekly].every(Number.isFinite)||h.buy<0||h.price<0){toast("Please check the holding details.");return}if(id)holdings=holdings.map(x=>x.id===id?h:x);else holdings.push(h);const ok=await save();$("holdingDialog").close();if(ok)toast(id?"Holding updated":"Holding added");});
+async function deleteHolding(id){const h=holdings.find(x=>x.id===id);if(!h||!confirm(`Delete ${h.name} from your portfolio?`))return;holdings=holdings.filter(x=>x.id!==id);if(await save())toast("Holding deleted")}
 $("exportBtn").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({version:1,currency:"INR",exportedAt:new Date().toISOString(),holdings},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="investment-portfolio-backup.json";a.click();URL.revokeObjectURL(a.href);toast("Backup exported")});
 $("importBtn").addEventListener("click",()=>$("importFile").click());
-$("importFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());const rows=Array.isArray(data)?data:data.holdings;if(!Array.isArray(rows)||!rows.every(h=>h&&["stock","fund"].includes(h.type)&&typeof h.name==="string"&&Number(h.qty)>0&&Number.isFinite(Number(h.price))&&Number.isFinite(Number(h.buy))))throw Error("Invalid format");holdings=rows.map(h=>({...h,id:h.id||crypto.randomUUID(),qty:Number(h.qty),buy:Number(h.buy),price:Number(h.price),daily:Number(h.daily||0),weekly:Number(h.weekly||0)}));save();toast("Backup imported")}catch(err){alert("Could not import this file. Please select a valid tracker JSON backup.")}e.target.value=""});
-$("resetBtn").addEventListener("click",()=>{if(!confirm("Replace all current holdings with the sample portfolio? Export a backup first if you need to keep your data."))return;holdings=structuredClone(sampleHoldings);save();toast("Sample portfolio restored")});
+$("importFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());const rows=Array.isArray(data)?data:data.holdings;if(!Array.isArray(rows)||!rows.every(h=>h&&["stock","fund"].includes(h.type)&&typeof h.name==="string"&&Number(h.qty)>0&&Number.isFinite(Number(h.price))&&Number.isFinite(Number(h.buy))))throw Error("Invalid format");holdings=rows.map(h=>({...h,id:h.id||crypto.randomUUID(),qty:Number(h.qty),buy:Number(h.buy),price:Number(h.price),daily:Number(h.daily||0),weekly:Number(h.weekly||0)}));if(await save())toast("Backup imported")}catch(err){alert("Could not import this file. Please select a valid tracker JSON backup.")}e.target.value=""});
+$("resetBtn").addEventListener("click",async()=>{if(!confirm("Replace all current holdings with the sample portfolio? Export a backup first if you need to keep your data."))return;holdings=structuredClone(sampleHoldings);if(await save())toast("Sample portfolio restored")});
 if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstallPrompt=e;$("installBtn").hidden=false});
 $("installBtn").addEventListener("click",async()=>{if(!deferredInstallPrompt)return;deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;$("installBtn").hidden=true});
