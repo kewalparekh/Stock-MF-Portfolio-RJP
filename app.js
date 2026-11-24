@@ -30,7 +30,27 @@ document.getElementById('logoutBtn').addEventListener('click',async()=>{
   await fetch('/api/logout',{method:'POST',credentials:'same-origin'});
   showLogin(true);
 });
-(async()=>{showLogin(!(await checkSession()))})();
+(async()=>{const authenticated=await checkSession();showLogin(!authenticated);if(authenticated)await loadFromSheets()})();
+async function loadFromSheets(){
+  const label=document.getElementById("updatedLabel");
+  try{
+    label.textContent="Loading Google Sheets…";
+    const response=await fetch("/api/holdings",{credentials:"same-origin",cache:"no-store"});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||"Could not load Google Sheets data.");
+    if(!Array.isArray(data.holdings))throw new Error("Unexpected response from Google Sheets.");
+    holdings=data.holdings;
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(holdings));
+    render();
+    label.textContent="Google Sheets · Read-only connection";
+    toast("Holdings loaded from Google Sheets");
+  }catch(error){
+    label.textContent="Google Sheets not connected · Showing saved data";
+    console.error("Google Sheets load failed:",error);
+    toast("Could not load Google Sheets. Your saved dashboard is unchanged.");
+  }
+}
+
 const STORAGE_KEY = "indian-investment-tracker-v1";
 const sampleHoldings = [
  {id:"s1",type:"stock",name:"Reliance Industries",symbol:"RELIANCE",qty:20,buy:1280,price:1450,daily:1.85,weekly:3.2},

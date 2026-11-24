@@ -59,3 +59,18 @@ Add these environment variables in Vercel → Project → Settings → Environme
 Apply them to Production (and Preview/Development only if needed), save, then redeploy. Do not put secrets in GitHub or in frontend files.
 
 Important: this change adds the login screen and authentication endpoints only. The Google Sheets read/write API is a separate next step; every future data endpoint must call `requireAuth` from `api/_auth.js` before accessing Google credentials or spreadsheet data. The current portfolio data still uses browser localStorage until that integration is completed.
+
+
+## Google Sheets read connection (Version 1.1)
+
+The authenticated dashboard now reads holdings from the `Stocks` and `MF` tabs using the Google Sheets API. The spreadsheet remains the source of truth for this read-only stage. App edits are not yet written back to the spreadsheet.
+
+Required Vercel environment variables (Production):
+- `GOOGLE_SHEET_ID`
+- `GOOGLE_SERVICE_ACCOUNT_JSON` (the full service-account JSON key as one environment-variable value)
+- `APP_PASSWORD`
+- `SESSION_SECRET`
+
+The spreadsheet tabs must be named exactly `Stocks` and `MF`, with the column headers in row 1 matching the setup instructions. Deploy after adding/replacing these files.
+
+Current price/NAV and previous close values may be left blank; blank values are displayed as zero until a market-data feed is added. Weekly change is not calculated in this stage.
