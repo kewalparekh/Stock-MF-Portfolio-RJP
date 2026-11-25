@@ -86,3 +86,13 @@ The authenticated `/api/holdings` endpoint accepts `PUT` to save app holdings ba
 NASDAQ and NYSE stocks: set the exchange column to `NASDAQ` or `NYSE` and the symbol to the plain ticker (for example `NVDA`). Prices are returned in USD.
 
 BSE-only stocks: put the 6-digit BSE scrip code in column E of the `Stocks` tab (leave the symbol blank). The app requests `<code>.BO` from Yahoo.
+
+## Sheet columns and end-of-day close
+The `Stocks` tab uses columns A to J: ID, Company Name, Symbol, Exchange, BSE Scrip Code, ISIN, Quantity, Average Buy Price, Current Price, Previous Close. The old "Change %" and "Price Updated At" columns are no longer used and can be deleted.
+
+`api/eod-close.js` runs at 4:15 PM IST on weekdays (vercel.json cron) and writes each stock's closing price from Yahoo into Previous Close. During the session, if Yahoo fails, the dashboard uses Previous Close and Current Price from the sheet to calculate today's move.
+
+Set a `CRON_SECRET` environment variable in Vercel. Vercel sends it automatically with cron requests. The Hobby plan allows only one cron run per day; if deployment fails on a weekday-only schedule, change the schedule to `45 10 * * *`.
+
+## 7-day move
+For stocks with a Yahoo quote, the 7-day move compares the current price with the last daily close on or before 7 days ago. It is calculated on the server and cached for an hour. Mutual funds still show 0.

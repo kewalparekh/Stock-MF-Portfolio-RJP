@@ -28,7 +28,7 @@ module.exports = async function handler(req, res) {
     const sheets = google.sheets({ version: "v4", auth });
     const result = await sheets.spreadsheets.values.batchGet({
       spreadsheetId: sheetId,
-      ranges: ["Stocks!A1:L", "MF!A1:I"],
+      ranges: ["Stocks!A1:J", "MF!A1:I"],
       valueRenderOption: "UNFORMATTED_VALUE"
     });
     const ranges = result.data.valueRanges || [];
@@ -43,16 +43,16 @@ module.exports = async function handler(req, res) {
       const oldFunds = new Map(allFundRows.slice(1).map(r => [text(r[0]), r]));
       const stockValues = valid.filter(h => h.type === "stock").map(h => {
         const old = oldStocks.get(text(h.id)) || [];
-        return [h.id, h.name, h.symbol || "", old[3] || h.exchange || "", old[4] || "", old[5] || h.isin || "", h.qty, h.buy, old[8] ?? h.price ?? "", old[9] ?? "", old[10] ?? h.daily ?? "", old[11] ?? ""];
+        return [h.id, h.name, h.symbol || "", old[3] || h.exchange || "", old[4] || "", old[5] || h.isin || "", h.qty, h.buy, old[8] ?? h.price ?? "", old[9] ?? ""];
       });
       const fundValues = valid.filter(h => h.type === "fund").map(h => {
         const old = oldFunds.get(text(h.id)) || [];
         const symbolParts = (h.symbol || "").split(" ");
         return [h.id, h.name, old[2] || h.schemeCode || "", old[3] || symbolParts[0] || "", old[4] || symbolParts.slice(1).join(" ") || "", h.qty, h.buy, old[7] ?? h.price ?? "", old[8] ?? h.navDate ?? ""];
       });
-      await sheets.spreadsheets.values.batchClear({ spreadsheetId: sheetId, requestBody: { ranges: ["Stocks!A2:L", "MF!A2:I"] } });
+      await sheets.spreadsheets.values.batchClear({ spreadsheetId: sheetId, requestBody: { ranges: ["Stocks!A2:J", "MF!A2:I"] } });
       const data = [];
-      if (stockValues.length) data.push({ range: "Stocks!A2:L" + (stockValues.length + 1), values: stockValues });
+      if (stockValues.length) data.push({ range: "Stocks!A2:J" + (stockValues.length + 1), values: stockValues });
       if (fundValues.length) data.push({ range: "MF!A2:I" + (fundValues.length + 1), values: fundValues });
       if (data.length) await sheets.spreadsheets.values.batchUpdate({ spreadsheetId: sheetId, requestBody: { valueInputOption: "USER_ENTERED", data } });
       return res.status(200).json({ ok: true, saved: valid.length });
@@ -63,7 +63,7 @@ module.exports = async function handler(req, res) {
     const stocks = stockRows.filter(row => row.some(cell => text(cell))).map((r, i) => {
       const previousClose = number(r[9]);
       const price = number(r[8]);
-      const calculatedDaily = previousClose > 0 ? (price - previousClose) / previousClose * 100 : number(r[10]);
+      const calculatedDaily = previousClose > 0 ? (price - previousClose) / previousClose * 100 : 0;
       return {
         id: text(r[0]) || `stock-row-${i + 2}`,
         type: "stock",
