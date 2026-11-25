@@ -67,9 +67,13 @@ async function fetchWeekReference(ticker) {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; portfolio-tracker/1.0)" },
       signal: controller.signal
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.error(`Yahoo weekly history HTTP ${res.status} for ${ticker}`);
+      return null;
+    }
     const data = await res.json();
     const result = data?.chart?.result?.[0];
+    if (!result) console.error(`Yahoo weekly history returned no data for ${ticker}`);
     const times = result?.timestamp || [];
     const closes = result?.indicators?.quote?.[0]?.close || [];
     const cutoff = Date.now() / 1000 - 7 * 24 * 3600;
@@ -78,7 +82,8 @@ async function fetchWeekReference(ticker) {
       const c = Number(closes[i]);
       if (times[i] <= cutoff && Number.isFinite(c) && c > 0) close = c;
     }
-    weekCache.set(ticker, { at: Date.now(), close });
+    if (close !== null) weekCache.set(ticker, { at: Date.now(), close });
+    else console.error(`No close on or before 7 days ago for ${ticker}`);
     return close;
   } catch (error) {
     console.error(`Yahoo weekly history failed for ${ticker}:`, error.name === "AbortError" ? "timeout" : error.message);
