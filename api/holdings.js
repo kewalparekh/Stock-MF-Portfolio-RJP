@@ -70,6 +70,7 @@ module.exports = async function handler(req, res) {
         name: text(r[1]),
         symbol: text(r[2]),
         exchange: text(r[3]),
+        bseCode: text(r[4]),
         isin: text(r[5]),
         qty: number(r[6]),
         buy: number(r[7]),
