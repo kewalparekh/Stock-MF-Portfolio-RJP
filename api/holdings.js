@@ -76,7 +76,9 @@ module.exports = async function handler(req, res) {
         buy: number(r[7]),
         price,
         daily: calculatedDaily,
-        weekly: 0
+        weekly: 0,
+        dayRef: previousClose > 0 ? previousClose : null,
+        weekRef: null
       };
     }).filter(h => h.name);
 

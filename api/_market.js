@@ -102,9 +102,15 @@ async function applyLiveQuotes(stocks) {
     const quote = await fetchQuote(ticker);
     if (!quote) return;
     h.price = quote.price;
-    if (quote.previousClose) h.daily = (quote.price - quote.previousClose) / quote.previousClose * 100;
+    if (quote.previousClose) {
+      h.daily = (quote.price - quote.previousClose) / quote.previousClose * 100;
+      h.dayRef = quote.previousClose;
+    }
     const weekRef = await fetchWeekReference(ticker);
-    if (weekRef) h.weekly = (quote.price - weekRef) / weekRef * 100;
+    if (weekRef) {
+      h.weekly = (quote.price - weekRef) / weekRef * 100;
+      h.weekRef = weekRef;
+    }
     h.quoteSource = "yahoo";
     h.quoteTime = quote.marketTime;
   });

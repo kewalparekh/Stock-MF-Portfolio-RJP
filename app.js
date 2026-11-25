@@ -66,6 +66,12 @@ let deferredInstallPrompt = null;
 const $ = id => document.getElementById(id);
 const money = n => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number(n)||0);
 const pct = n => `${Number(n)>=0?"+":""}${Number(n).toFixed(2)}%`;
+const moveText = (h, ref, p) => {
+  if (h.type !== "stock") return pct(p);
+  if (!(ref > 0)) return "—";
+  const v = Number(h.qty) * (Number(h.price) - ref);
+  return `${v >= 0 ? "+" : ""}${money(v)}`;
+};
 const value = h => h.qty*h.price;
 const invested = h => h.qty*h.buy;
 const gain = h => value(h)-invested(h);
@@ -107,8 +113,8 @@ function render(){
  <div><span class="detail-label">Buy price / NAV</span><span class="detail-value">${money(h.buy)}</span></div>
  <div><span class="detail-label">Current price / NAV</span><span class="detail-value">${money(h.price)}</span></div>
  <div><span class="detail-label">Invested value</span><span class="detail-value">${money(invested(h))}</span></div>
- <div><span class="detail-label">Today's move</span><span class="detail-value ${h.daily>=0?"positive":"negative"}">${pct(h.daily)}</span></div>
- <div><span class="detail-label">7-day move</span><span class="detail-value ${h.weekly>=0?"positive":"negative"}">${pct(h.weekly)}</span></div>
+ <div><span class="detail-label">Today's move</span><span class="detail-value ${h.daily>=0?"positive":"negative"}">${moveText(h,h.dayRef,h.daily)}</span></div>
+ <div><span class="detail-label">7-day move</span><span class="detail-value ${h.weekly>=0?"positive":"negative"}">${moveText(h,h.weekRef,h.weekly)}</span></div>
  </div><div class="holding-actions"><button class="small-action" data-edit="${h.id}">Edit</button><button class="small-action" data-delete="${h.id}">Delete</button></div></article>`).join(""):`<div class="empty-state">No holdings in this section yet.<br>Use “Add holding” to enter an investment.</div>`;
  $("holdingsList").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>openEditor(b.dataset.edit)));
  $("holdingsList").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>deleteHolding(b.dataset.delete)));
