@@ -11,6 +11,7 @@ function yahooTicker(holding) {
   const symbol = String(holding.symbol || "").trim();
   const scrip = String(holding.bseCode || "").trim();
   if (["NASDAQ", "NYSE"].includes(exchange) && symbol) return symbol.toUpperCase();
+  if (exchange === "BSE" && symbol && !/^\d+$/.test(symbol)) return `${symbol.toUpperCase()}.BO`;
   if (exchange === "BSE" && /^\d{6}$/.test(scrip || symbol)) return `${scrip || symbol}.BO`;
   if (symbol && !/^\d+$/.test(symbol)) return `${symbol}.NS`;
   if (/^\d{6}$/.test(scrip)) return `${scrip}.BO`;

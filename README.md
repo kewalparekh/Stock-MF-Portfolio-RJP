@@ -96,3 +96,5 @@ Set a `CRON_SECRET` environment variable in Vercel. Vercel sends it automaticall
 
 ## 7-day move
 For stocks with a Yahoo quote, the 7-day move compares the current price with the last daily close on or before 7 days ago. It is calculated on the server and cached for an hour. Mutual funds still show 0.
+
+BSE stocks with a text symbol: put the BSE symbol (for example `MKTCREAT`) in column C and `BSE` in column D. The app requests `MKTCREAT.BO`.
