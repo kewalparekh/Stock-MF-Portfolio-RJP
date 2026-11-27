@@ -34,6 +34,9 @@ async function loadNavMap() {
       map.set(codeMatch[1], { nav, date: parts[5].trim() });
     }
     console.log(`AMFI NAV file loaded: ${map.size} schemes`);
+    if (map.size === 0) {
+      console.log(`AMFI response (${text.length} chars, content-type ${res.headers.get("content-type")}): ${text.slice(0, 300).replace(/\s+/g, " ")}`);
+    }
     cache = { at: Date.now(), map };
     return map;
   } catch (error) {
