@@ -25,11 +25,15 @@ async function loadNavMap() {
     const map = new Map();
     for (const line of text.split(/\r?\n/)) {
       const parts = line.split(";");
-      if (parts.length < 6 || !/^\d+$/.test(parts[0].trim())) continue;
+      if (parts.length < 6) continue;
+      // The scheme code is the trailing number in the first field; category or AMC headings can precede it on the same line.
+      const codeMatch = parts[0].trim().match(/(\d+)$/);
+      if (!codeMatch) continue;
       const nav = Number(parts[4]);
       if (!Number.isFinite(nav) || nav <= 0) continue;
-      map.set(parts[0].trim(), { nav, date: parts[5].trim() });
+      map.set(codeMatch[1], { nav, date: parts[5].trim() });
     }
+    console.log(`AMFI NAV file loaded: ${map.size} schemes`);
     cache = { at: Date.now(), map };
     return map;
   } catch (error) {
@@ -46,7 +50,10 @@ async function applyLiveNavs(funds) {
   if (!map) return funds;
   for (const f of funds) {
     const row = map.get(String(f.schemeCode || "").trim());
-    if (!row) continue;
+    if (!row) {
+      console.log(`AMFI: no NAV found for scheme ${f.schemeCode}`);
+      continue;
+    }
     f.price = row.nav;
     f.navDate = row.date;
     f.quoteSource = "amfi";
