@@ -1,6 +1,7 @@
 const { google } = require("googleapis");
 const { requireAuth } = require("./_auth");
 const { applyLiveQuotes } = require("./_market");
+const { applyLiveNavs } = require("./_nav");
 
 function number(value) {
   if (value === undefined || value === null || value === "") return 0;
@@ -97,6 +98,8 @@ module.exports = async function handler(req, res) {
       weekly: 0,
       navDate: text(r[8])
     })).filter(h => h.name);
+
+    await applyLiveNavs(funds);
 
     return res.status(200).json({ holdings: [...stocks, ...funds], fetchedAt: new Date().toISOString() });
   } catch (error) {

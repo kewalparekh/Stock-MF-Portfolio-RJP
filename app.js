@@ -113,8 +113,8 @@ function render(){
  <div><span class="detail-label">Buy price / NAV</span><span class="detail-value">${money(h.buy)}</span></div>
  <div><span class="detail-label">Current price / NAV</span><span class="detail-value">${money(h.price)}</span></div>
  <div><span class="detail-label">Invested value</span><span class="detail-value">${money(invested(h))}</span></div>
- <div><span class="detail-label">Today's move</span><span class="detail-value ${h.daily>=0?"positive":"negative"}">${moveText(h,h.dayRef,h.daily)}</span></div>
- <div><span class="detail-label">7-day move</span><span class="detail-value ${h.weekly>=0?"positive":"negative"}">${moveText(h,h.weekRef,h.weekly)}</span></div>
+ ${h.type === "stock" ? `<div><span class="detail-label">Today's move</span><span class="detail-value ${h.daily>=0?"positive":"negative"}">${moveText(h,h.dayRef,h.daily)}</span></div>
+ <div><span class="detail-label">7-day move</span><span class="detail-value ${h.weekly>=0?"positive":"negative"}">${moveText(h,h.weekRef,h.weekly)}</span></div>` : ""}
  </div><div class="holding-actions"><button class="small-action" data-edit="${h.id}">Edit</button><button class="small-action" data-delete="${h.id}">Delete</button></div></article>`).join(""):`<div class="empty-state">No holdings in this section yet.<br>Use “Add holding” to enter an investment.</div>`;
  $("holdingsList").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>openEditor(b.dataset.edit)));
  $("holdingsList").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>deleteHolding(b.dataset.delete)));

@@ -98,3 +98,6 @@ Set a `CRON_SECRET` environment variable in Vercel. Vercel sends it automaticall
 For stocks with a Yahoo quote, the 7-day move compares the current price with the last daily close on or before 7 days ago. It is calculated on the server and cached for an hour. Mutual funds still show 0.
 
 BSE stocks with a text symbol: put the BSE symbol (for example `MKTCREAT`) in column C and `BSE` in column D. The app requests `MKTCREAT.BO`.
+
+## Mutual fund NAVs
+Mutual fund rows use the AMFI scheme code in column C of the `MF` tab. The app downloads AMFI's daily NAV file (portal.amfiindia.com/spages/NAVAll.txt), caches it for an hour, and sets the NAV and NAV date from it. AMFI publishes NAVs once per business day, usually in the evening, so the value is the latest official NAV, not an intraday price. Today's move and 7-day move for funds still show 0; they need stored previous NAVs.
