@@ -7,6 +7,20 @@ const CACHE_MS = 60 * 60 * 1000;
 const TIMEOUT_MS = 10000;
 let cache = { at: 0, map: null };
 
+// Each record: schemeCode;ISIN;ISIN;schemeName;plan;option;NAV;date
+// Matched per line, so headings and the header row can't pull in fields from the next line.
+const RECORD = /(\d+);([^;\r\n]*);([^;\r\n]*);([^;\r\n]*);([^;\r\n]*);([^;\r\n]*);([\d.]+);(\d{1,2}-[A-Za-z]{3}-\d{4})/g;
+
+function parseNavText(text) {
+  const map = new Map();
+  for (const m of text.matchAll(RECORD)) {
+    const nav = Number(m[7]);
+    if (!Number.isFinite(nav) || nav <= 0) continue;
+    map.set(m[1], { nav, date: m[8] });
+  }
+  return map;
+}
+
 async function loadNavMap() {
   if (cache.map && Date.now() - cache.at < CACHE_MS) return cache.map;
 
@@ -22,17 +36,7 @@ async function loadNavMap() {
       return cache.map;
     }
     const text = await res.text();
-    const map = new Map();
-    for (const line of text.split(/\r?\n/)) {
-      const parts = line.split(";");
-      if (parts.length < 6) continue;
-      // The scheme code is the trailing number in the first field; category or AMC headings can precede it on the same line.
-      const codeMatch = parts[0].trim().match(/(\d+)$/);
-      if (!codeMatch) continue;
-      const nav = Number(parts[4]);
-      if (!Number.isFinite(nav) || nav <= 0) continue;
-      map.set(codeMatch[1], { nav, date: parts[5].trim() });
-    }
+    const map = parseNavText(text);
     console.log(`AMFI NAV file loaded: ${map.size} schemes`);
     if (map.size === 0) {
       console.log(`AMFI response (${text.length} chars, content-type ${res.headers.get("content-type")}): ${text.slice(0, 300).replace(/\s+/g, " ")}`);
@@ -64,4 +68,4 @@ async function applyLiveNavs(funds) {
   return funds;
 }
 
-module.exports = { applyLiveNavs };
+module.exports = { applyLiveNavs, parseNavText };
