@@ -2,6 +2,7 @@ const { google } = require("googleapis");
 const { requireAuth } = require("./_auth");
 const { applyLiveQuotes } = require("./_market");
 const { applyLiveNavs } = require("./_nav");
+const { applyNavHistory } = require("./_navHistory");
 
 function number(value) {
   if (value === undefined || value === null || value === "") return 0;
@@ -83,8 +84,6 @@ module.exports = async function handler(req, res) {
       };
     }).filter(h => h.name);
 
-    await applyLiveQuotes(stocks);
-
     const funds = fundRows.filter(row => row.some(cell => text(cell))).map((r, i) => ({
       id: text(r[0]) || `fund-row-${i + 2}`,
       type: "fund",
@@ -96,10 +95,16 @@ module.exports = async function handler(req, res) {
       price: number(r[7]),
       daily: 0,
       weekly: 0,
-      navDate: text(r[8])
+      navDate: text(r[8]),
+      dayRef: null,
+      weekRef: null
     })).filter(h => h.name);
 
-    await applyLiveNavs(funds);
+    // Stock quotes and fund NAVs are fetched in parallel. Fund moves need the latest NAV first.
+    await Promise.all([
+      applyLiveQuotes(stocks),
+      applyLiveNavs(funds).then(() => applyNavHistory(funds))
+    ]);
 
     return res.status(200).json({ holdings: [...stocks, ...funds], fetchedAt: new Date().toISOString() });
   } catch (error) {

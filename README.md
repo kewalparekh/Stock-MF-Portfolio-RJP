@@ -101,3 +101,6 @@ BSE stocks with a text symbol: put the BSE symbol (for example `MKTCREAT`) in co
 
 ## Mutual fund NAVs
 Mutual fund rows use the AMFI scheme code in column C of the `MF` tab. The app downloads AMFI's daily NAV file (portal.amfiindia.com/spages/NAVAll.txt), caches it for an hour, and sets the NAV and NAV date from it. AMFI publishes NAVs once per business day, usually in the evening, so the value is the latest official NAV, not an intraday price. Today's move and 7-day move for funds still show 0; they need stored previous NAVs.
+
+## Mutual fund daily and 7-day moves (experiment branch)
+The Market Snapshot now has All / Stocks / Mutual funds views. Fund moves use NAV history from mfapi.in (`api/_navHistory.js`), looked up by the AMFI scheme code in column C of the `MF` tab and cached for an hour. Today's change for a fund is its latest published NAV against the previous NAV; the 7-day move compares the latest NAV with the last NAV on or before 7 days earlier. If mfapi.in is unavailable, fund moves show 0 and everything else still works. No new environment variables are needed.

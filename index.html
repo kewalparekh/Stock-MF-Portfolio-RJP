@@ -43,7 +43,12 @@
     </section>
 
     <section class="section">
-      <div class="section-heading"><div><div class="eyebrow">MARKET SNAPSHOT</div><h2>Stock performance</h2></div><span class="date-label" id="todayLabel"></span></div>
+      <div class="section-heading"><div><div class="eyebrow">MARKET SNAPSHOT</div><h2 id="snapshotTitle">Portfolio performance</h2></div><span class="date-label" id="todayLabel"></span></div>
+      <nav class="tabs snapshot-tabs" aria-label="Snapshot view">
+        <button class="tab active" data-snap="all">All</button>
+        <button class="tab" data-snap="stock">Stocks</button>
+        <button class="tab" data-snap="fund">Mutual funds</button>
+      </nav>
       <div class="metric-grid">
         <article class="metric-card"><div class="metric-label">Today's change</div><div class="metric-value" id="todayChange">₹0</div><div class="metric-foot" id="todayPct">—</div></article>
         <article class="metric-card"><div class="metric-label">Last 7 days</div><div class="metric-value" id="weekChange">₹0</div><div class="metric-foot" id="weekPct">—</div></article>
@@ -52,6 +57,7 @@
         <article class="performer-card"><div class="performer-title">★ Top gainer today</div><div class="performer-name" id="topGainer">—</div><div class="gain" id="topGainerPct">—</div></article>
         <article class="performer-card"><div class="performer-title">▼ Top loser today</div><div class="performer-name" id="topLoser">—</div><div class="loss" id="topLoserPct">—</div></article>
       </div>
+      <p class="snapshot-note" id="snapshotNote"></p>
     </section>
 
     <section class="section">

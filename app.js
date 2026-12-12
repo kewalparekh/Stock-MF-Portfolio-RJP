@@ -67,7 +67,6 @@ const $ = id => document.getElementById(id);
 const money = n => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number(n)||0);
 const pct = n => `${Number(n)>=0?"+":""}${Number(n).toFixed(2)}%`;
 const moveText = (h, ref, p) => {
-  if (h.type !== "stock") return pct(p);
   if (!(ref > 0)) return "—";
   const v = Number(h.qty) * (Number(h.price) - ref);
   return `${v >= 0 ? "+" : ""}${money(v)}`;
@@ -87,19 +86,43 @@ async function save(){
  }catch(error){label.textContent="Google Sheets · Sync failed";toast(error.message||"Sync failed. Your changes remain in this browser.");return false}
 }
 function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2400)}
-function stockStats(){const stocks=holdings.filter(h=>h.type==="stock");const current=stocks.reduce((s,h)=>s+value(h),0);const today=stocks.reduce((s,h)=>s+value(h)*(h.daily/100),0);const week=stocks.reduce((s,h)=>s+value(h)*(h.weekly/100),0);return {stocks,current,today,week,todayPct:current?today/(current-today)*100:0,weekPct:current?week/(current-week)*100:0}}
+// Rupee move for one holding: exact when the reference price is known, otherwise derived from the % change.
+function moveValue(h,ref,p){const q=Number(h.qty)||0,price=Number(h.price)||0;if(ref>0)return q*(price-ref);const v=q*price,r=Number(p)||0;return r>-100?v-v/(1+r/100):0}
+let snapView="all";
+function snapshotStats(view){
+ const list=holdings.filter(h=>view==="all"||h.type===view);
+ const current=list.reduce((s,h)=>s+value(h),0);
+ const sum=(type,key,ref)=>list.filter(h=>!type||h.type===type).reduce((s,h)=>s+moveValue(h,h[ref],h[key]),0);
+ const today=sum(null,"daily","dayRef"),week=sum(null,"weekly","weekRef");
+ return {list,current,today,week,
+  todayStocks:sum("stock","daily","dayRef"),todayFunds:sum("fund","daily","dayRef"),
+  weekStocks:sum("stock","weekly","weekRef"),weekFunds:sum("fund","weekly","weekRef"),
+  todayPct:current-today?today/(current-today)*100:0,weekPct:current-week?week/(current-week)*100:0}
+}
+const signedMoney=n=>(n>=0?"+":"")+money(n);
+function latestFundNavDate(){const d=holdings.filter(h=>h.type==="fund"&&h.navDate).map(h=>h.navDate);return d.length?d[0]:""}
+function renderSnapshot(){
+ const st=snapshotStats(snapView);
+ $("snapshotTitle").textContent=snapView==="all"?"Portfolio performance":snapView==="stock"?"Stock performance":"Mutual fund performance";
+ document.querySelectorAll("[data-snap]").forEach(b=>b.classList.toggle("active",b.dataset.snap===snapView));
+ const split=(s,f)=>snapView==="all"?` · Stocks ${signedMoney(s)} · Funds ${signedMoney(f)}`:"";
+ $("todayChange").textContent=signedMoney(st.today);$("todayChange").className="metric-value "+(st.today>=0?"positive":"negative");
+ $("todayPct").textContent=pct(st.todayPct)+split(st.todayStocks,st.todayFunds);
+ $("weekChange").textContent=signedMoney(st.week);$("weekChange").className="metric-value "+(st.week>=0?"positive":"negative");
+ $("weekPct").textContent=pct(st.weekPct)+split(st.weekStocks,st.weekFunds);
+ const navDate=snapView!=="stock"?latestFundNavDate():"";
+ $("snapshotNote").textContent=snapView==="stock"?"":`Mutual funds use the latest published NAV${navDate?` (${navDate})`:""}; today's change is the move on that NAV day.`;
+ const sorted=[...st.list].sort((a,b)=>b.daily-a.daily),top=sorted[0],low=sorted[sorted.length-1];
+ const label=h=>h.type==="stock"&&h.symbol?`${h.name} (${h.symbol})`:h.name;
+ const none=snapView==="fund"?"No mutual funds added":snapView==="stock"?"No stocks added":"No holdings added";
+ $("topGainer").textContent=top?label(top):none;$("topGainerPct").textContent=top?pct(top.daily):"—";
+ $("topLoser").textContent=low?label(low):none;$("topLoserPct").textContent=low?pct(low.daily):"—";
+}
+document.querySelectorAll("[data-snap]").forEach(b=>b.addEventListener("click",()=>{snapView=b.dataset.snap;renderSnapshot()}));
 function render(){
  const stocks=holdings.filter(h=>h.type==="stock"),funds=holdings.filter(h=>h.type==="fund");
  const stockValue=stocks.reduce((s,h)=>s+value(h),0),fundValue=funds.reduce((s,h)=>s+value(h),0);
- const st=stockStats();
- $("totalValue").textContent=money(stockValue+fundValue);$("heroStocks").textContent=money(stockValue);$("heroFunds").textContent=money(fundValue);
- $("todayChange").textContent=(st.today>=0?"+":"")+money(st.today);$("todayChange").className="metric-value "+(st.today>=0?"positive":"negative");
- $("todayPct").textContent=pct(st.todayPct)+" estimated weighted change";
- $("weekChange").textContent=(st.week>=0?"+":"")+money(st.week);$("weekChange").className="metric-value "+(st.week>=0?"positive":"negative");
- $("weekPct").textContent=pct(st.weekPct)+" estimated weighted change";
- const sorted=[...stocks].sort((a,b)=>b.daily-a.daily),top=sorted[0],low=sorted[sorted.length-1];
- $("topGainer").textContent=top?`${top.name} (${top.symbol})`:"No stocks added";$("topGainerPct").textContent=top?pct(top.daily):"—";
- $("topLoser").textContent=low?`${low.name} (${low.symbol})`:"No stocks added";$("topLoserPct").textContent=low?pct(low.daily):"—";
+ renderSnapshot();
  $("stockCount").textContent=stocks.length;$("fundCount").textContent=funds.length;
  $("todayLabel").textContent=new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",year:"numeric"}).format(new Date());
  const list=activeTab==="all"?holdings:holdings.filter(h=>h.type===(activeTab==="stocks"?"stock":"fund"));
@@ -113,8 +136,8 @@ function render(){
  <div><span class="detail-label">Buy price / NAV</span><span class="detail-value">${money(h.buy)}</span></div>
  <div><span class="detail-label">Current price / NAV</span><span class="detail-value">${money(h.price)}</span></div>
  <div><span class="detail-label">Invested value</span><span class="detail-value">${money(invested(h))}</span></div>
- ${h.type === "stock" ? `<div><span class="detail-label">Today's move</span><span class="detail-value ${h.daily>=0?"positive":"negative"}">${moveText(h,h.dayRef,h.daily)}</span></div>
- <div><span class="detail-label">7-day move</span><span class="detail-value ${h.weekly>=0?"positive":"negative"}">${moveText(h,h.weekRef,h.weekly)}</span></div>` : ""}
+ <div><span class="detail-label">${h.type==="stock"?"Today's move":"Latest NAV move"}</span><span class="detail-value ${h.daily>=0?"positive":"negative"}">${moveText(h,h.dayRef,h.daily)}</span></div>
+ <div><span class="detail-label">7-day move</span><span class="detail-value ${h.weekly>=0?"positive":"negative"}">${moveText(h,h.weekRef,h.weekly)}</span></div>
  </div><div class="holding-actions"><button class="small-action" data-edit="${h.id}">Edit</button><button class="small-action" data-delete="${h.id}">Delete</button></div></article>`).join(""):`<div class="empty-state">No holdings in this section yet.<br>Use “Add holding” to enter an investment.</div>`;
  $("holdingsList").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>openEditor(b.dataset.edit)));
  $("holdingsList").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>deleteHolding(b.dataset.delete)));

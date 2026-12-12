@@ -16,3 +16,4 @@
 .login-submit{width:100%;justify-content:center}
 .logout-button{margin-left:auto}
 body.auth-locked{overflow:hidden}
+.snapshot-tabs{margin:0 0 13px}.snapshot-note{font-size:11px;color:var(--muted);margin:10px 2px 0}.snapshot-note:empty{display:none}
