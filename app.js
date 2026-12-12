@@ -40,6 +40,7 @@ async function loadFromSheets(){
     if(!response.ok)throw new Error(data.error||"Could not load Google Sheets data.");
     if(!Array.isArray(data.holdings))throw new Error("Unexpected response from Google Sheets.");
     holdings=data.holdings;
+    $("heroNote").textContent="Live portfolio · Google Sheets with market prices";
     localStorage.setItem(STORAGE_KEY,JSON.stringify(holdings));
     render();
     label.textContent="Google Sheets · Synced";
@@ -122,6 +123,7 @@ document.querySelectorAll("[data-snap]").forEach(b=>b.addEventListener("click",(
 function render(){
  const stocks=holdings.filter(h=>h.type==="stock"),funds=holdings.filter(h=>h.type==="fund");
  const stockValue=stocks.reduce((s,h)=>s+value(h),0),fundValue=funds.reduce((s,h)=>s+value(h),0);
+ $("totalValue").textContent=money(stockValue+fundValue);$("heroStocks").textContent=money(stockValue);$("heroFunds").textContent=money(fundValue);
  renderSnapshot();
  $("stockCount").textContent=stocks.length;$("fundCount").textContent=funds.length;
  $("todayLabel").textContent=new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",year:"numeric"}).format(new Date());
